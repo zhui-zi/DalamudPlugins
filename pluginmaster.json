@@ -1,36 +1,6 @@
 [
   {
     "Author": "keita",
-    "Name": "Dalamud ACT Compat FFLogs",
-    "InternalName": "DalamudActCompat",
-    "AssemblyVersion": "0.5.0.0",
-    "Description": "ACT-compatible parsing platform with automatic FFLogs uploads.",
-    "ApplicableVersion": "any",
-    "RepoUrl": "https://github.com/zhui-zi/DalamudPlugins",
-    "IconUrl": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/DalamudActCompat/src/DalamudActCompat/Assets/act-logo.jpg",
-    "Tags": [
-      "fflogs",
-      "logging",
-      "act",
-      "upload"
-    ],
-    "DalamudApiLevel": 15,
-    "LoadRequiredState": 0,
-    "LoadSync": false,
-    "CanUnloadAsync": true,
-    "LoadPriority": 0,
-    "Punchline": "In-game ACT-compatible parsing with automatic FFLogs uploads.",
-    "AcceptsFeedback": true,
-    "IsHide": false,
-    "IsTestingExclusive": false,
-    "DownloadCount": 0,
-    "LastUpdate": 1789259227,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/DalamudActCompat/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/DalamudActCompat/latest.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/DalamudActCompat/latest.zip"
-  },
-  {
-    "Author": "keita",
     "Name": "FFLogs 日志上传器",
     "InternalName": "FFLogsPlugin",
     "AssemblyVersion": "1.3.0.1",
@@ -38,12 +8,7 @@
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/zhui-zi/DalamudPlugins",
     "IconUrl": "",
-    "Tags": [
-      "fflogs",
-      "logging",
-      "upload",
-      "parsing"
-    ],
+    "Tags": ["fflogs", "logging", "upload", "parsing"],
     "DalamudApiLevel": 15,
     "LoadRequiredState": 0,
     "LoadSync": false,
@@ -55,9 +20,9 @@
     "IsTestingExclusive": false,
     "DownloadCount": 0,
     "LastUpdate": 1789259227,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip?v=1.3.0.1",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip?v=1.3.0.1",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/FFLogsPlugin/latest.zip?v=1.3.0.1"
   },
   {
     "Author": "zhui-zi",
@@ -90,35 +55,8 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip"
-  },
-  {
-    "Author": "keita",
-    "Name": "Mappy 地图",
-    "InternalName": "Mappy",
-    "AssemblyVersion": "3.1.6.12",
-    "Description": "以 ImGui 地图取代游戏内建地图，并提供额外的地图标记、导航和探索功能。",
-    "ApplicableVersion": "any",
-    "RepoUrl": "https://github.com/zhui-zi/DalamudPlugins",
-    "IconUrl": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/Mappy/icon.png",
-    "Tags": [
-      "map",
-      "mapping",
-      "overlay",
-      "utility"
-    ],
-    "DalamudApiLevel": 15,
-    "LoadRequiredState": 0,
-    "LoadSync": false,
-    "CanUnloadAsync": false,
-    "LoadPriority": 0,
-    "Punchline": "功能完整的游戏地图。",
-    "AcceptsFeedback": true,
-    "IsHide": false,
-    "IsTestingExclusive": false,
-    "DownloadCount": 0,
-    "LastUpdate": 1789259227,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/Mappy/latest.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/Mappy/latest.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/Mappy/latest.zip"
   }
 ]
+
+
+
