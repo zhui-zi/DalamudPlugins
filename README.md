@@ -18,4 +18,4 @@ Run `pwsh -NoProfile -File .\scripts\verify.ps1` to validate repository manifest
 
 ## License
 
-Original work by zhui-zi is licensed under [MITNC-1.0](LICENSE). Third-party code retains its original licenses.
+Project source is licensed under the [MIT License](LICENSE). Bundled third-party components remain subject to their respective licenses.
