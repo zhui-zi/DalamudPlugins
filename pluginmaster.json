@@ -55,36 +55,6 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip"
-  },
-  {
-    "Author": "Keita",
-    "Name": "TigerACT",
-    "InternalName": "TigerACT",
-    "AssemblyVersion": "0.2.3.0",
-    "MinimumDalamudVersion": "15.0.0",
-    "Description": "游戏内输出统计、Cactbot 时间轴与机制提示、战斗回放、FF Logs 上传及 ACT 扩展管理。输入 /tigeract 打开。",
-    "ApplicableVersion": "any",
-    "RepoUrl": "https://github.com/zhui-zi/TigerACT",
-    "Tags": [
-      "ACT",
-      "FFLogs",
-      "Cactbot",
-      "Triggernometry"
-    ],
-    "DalamudApiLevel": 15,
-    "LoadRequiredState": 0,
-    "LoadSync": false,
-    "CanUnloadAsync": true,
-    "LoadPriority": 0,
-    "Punchline": "战斗统计、ACT 日志与 Cactbot 副本提醒",
-    "AcceptsFeedback": true,
-    "IsHide": false,
-    "IsTestingExclusive": false,
-    "DownloadCount": 0,
-    "LastUpdate": 1798208410,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.3.0",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.3.0",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.3.0"
   }
 ]
 
