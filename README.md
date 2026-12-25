@@ -6,6 +6,7 @@ Subscription URL:
 
 ## Plugins
 
+- [**TigerACT**](https://github.com/zhui-zi/TigerACT) - In-game combat meter, ACT log recording and replay, Cactbot alerts, FF Logs uploads and ACT extensions. Open with `/tigeract`.
 - **Keita Toolbox** - Provides AEAssist startup management, duty and recruitment automation, the full Occult Crescent Magic Pot Assistant, plugin and map gearset switching, trade protection, IME cleanup, portrait synchronization, local flight, sprint, and advanced movement and combat utilities.
 
 Magic Pot automation uses DailyRoutines for travel and duty commands, BOCCHI for combat, and the existing AEAssist, vnavmesh, Lifestream, and EdgeTTS integrations.
