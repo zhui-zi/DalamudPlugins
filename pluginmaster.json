@@ -32,7 +32,7 @@
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/KeitaToolbox/latest.zip"
   },
   {
-    "Author": "Keita",
+    "Author": "zhui-zi",
     "Name": "TigerACT",
     "InternalName": "TigerACT",
     "AssemblyVersion": "0.2.4.0",
