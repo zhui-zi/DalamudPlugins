@@ -35,7 +35,7 @@
         "Author":  "zhui-zi",
         "Name":  "TigerACT",
         "InternalName":  "TigerACT",
-        "AssemblyVersion":  "0.2.4.8",
+        "AssemblyVersion":  "0.2.4.9",
         "MinimumDalamudVersion":  "15.0.0",
         "Description":  "简单优雅的dalamud act",
         "ApplicableVersion":  "any",
@@ -57,9 +57,9 @@
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  1798351474,
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.8",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.8",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.8"
+        "LastUpdate":  1798477871,
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.9",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.9",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.4.9"
     }
 ]
