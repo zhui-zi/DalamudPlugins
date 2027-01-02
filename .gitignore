@@ -8,3 +8,5 @@
 .idea/
 *.user
 *.DotSettings.user
+**/__pycache__/
+*.pyc
