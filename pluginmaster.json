@@ -61,5 +61,35 @@
     "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.5.3",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.5.3",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/TigerACT/latest.zip?v=0.2.5.3"
+  },
+  {
+    "Author": "dajoey",
+    "Name": "PvP Solver (汉化版)",
+    "InternalName": "PvPSolver",
+    "AssemblyVersion": "0.1.2.49",
+    "Description": "FFXIV 的 PvP 专用自动战斗循环（简体中文汉化版，自动同步上游 dajoey/lalalazy 构建），仅在 PvP 区域启用。",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://github.com/dajoey/lalalazy/tree/main/src/PvPSolver",
+    "IconUrl": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/PvPSolver/icon.png",
+    "Tags": [
+      "pvp",
+      "rotation",
+      "combat",
+      "cn"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "仅限 PvP 的自动战斗循环（简体中文汉化版）",
+    "AcceptsFeedback": true,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "DownloadCount": 0,
+    "LastUpdate": 1798861775,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/PvPSolver/latest.zip?v=0.1.2.49",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/PvPSolver/latest.zip?v=0.1.2.49",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/zhui-zi/DalamudPlugins/main/plugins/PvPSolver/latest.zip?v=0.1.2.49"
   }
 ]

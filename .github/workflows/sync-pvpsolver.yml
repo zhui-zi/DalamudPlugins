@@ -1,0 +1,110 @@
+name: Sync PvPSolver CN
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force rebuild even if upstream version is unchanged'
+        required: false
+        type: boolean
+        default: false
+      skip_translate:
+        description: 'Skip DeepSeek AI auto-translation for new strings'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-pvpsolver-cn
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: workers/dalamud-unlock/package-lock.json
+
+      - name: Resolve Dalamud release version for cache key
+        id: dalamud
+        shell: pwsh
+        run: |
+          $vi = Invoke-RestMethod 'https://kamori.goats.dev/Dalamud/Release/VersionInfo?track=release' -TimeoutSec 30
+          "version=$($vi.assemblyVersion)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Cache Dalamud reference libraries
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\dalamud-libs
+          key: dalamud-libs-${{ steps.dalamud.outputs.version }}
+
+      - name: Sync, localize, build, and package PvPSolver CN
+        shell: pwsh
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          $argsList = @(
+            '-NoProfile',
+            '-File', 'tools/pvpsolver-cn/sync_and_build.ps1',
+            '-DalamudCacheDir', '${{ runner.temp }}\dalamud-libs',
+            '-SummaryPath', $env:GITHUB_STEP_SUMMARY
+          )
+          if ('${{ inputs.force }}' -eq 'true') {
+            $argsList += '-Force'
+          }
+          if ('${{ inputs.skip_translate }}' -eq 'true') {
+            $argsList += '-SkipTranslate'
+          }
+          & pwsh @argsList
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Unlock Worker dependencies
+        run: npm ci --prefix workers/dalamud-unlock
+
+      - name: Verify repository manifests and packages
+        shell: pwsh
+        run: ./scripts/verify.ps1 -SkipNpmInstall
+
+      - name: Commit and push updated package and translations
+        shell: pwsh
+        run: |
+          $status = git status --porcelain -- plugins/PvPSolver pluginmaster.json tools/pvpsolver-cn/translations.json
+          if ([string]::IsNullOrWhiteSpace($status)) {
+            Write-Host 'No changes to commit.'
+            exit 0
+          }
+
+          $entries = Get-Content -LiteralPath 'pluginmaster.json' -Raw -Encoding utf8 | ConvertFrom-Json
+          $pvp = $entries | Where-Object { $_.InternalName -eq 'PvPSolver' } | Select-Object -First 1
+          $ver = if ($null -ne $pvp) { $pvp.AssemblyVersion } else { 'latest' }
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- plugins/PvPSolver pluginmaster.json tools/pvpsolver-cn/translations.json
+          git commit -m "chore: update PvPSolver CN to v$ver"
+          git pull --rebase origin main
+          git push origin HEAD:main
