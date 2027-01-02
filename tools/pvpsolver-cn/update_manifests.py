@@ -17,8 +17,9 @@ def update_manifests(
     api_level: int,
 ) -> None:
     packaged = json.loads(packaged_manifest_path.read_text(encoding="utf-8"))
+    now_ts = int(time.time())
     icon_url = f"{dist_base_url}/icon.png"
-    zip_url = f"{dist_base_url}/latest.zip?v={version}"
+    zip_url = f"{dist_base_url}/latest.zip?v={version}&t={now_ts}"
 
     packaged["Name"] = "PvP Solver (汉化版)"
     packaged["InternalName"] = "PvPSolver"
@@ -55,7 +56,7 @@ def update_manifests(
         "IsHide": False,
         "IsTestingExclusive": False,
         "DownloadCount": 0,
-        "LastUpdate": int(time.time()),
+        "LastUpdate": now_ts,
         "DownloadLinkInstall": zip_url,
         "DownloadLinkTesting": zip_url,
         "DownloadLinkUpdate": zip_url,

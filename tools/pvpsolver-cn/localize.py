@@ -694,90 +694,268 @@ JOB_LABEL_METHOD = '''    /// <summary>Localized display name for a job or base 
         _ => key ?? string.Empty,
     };'''
 
-CJK_WRAP_LINES = '''    /// <summary>Greedy CJK-aware wrap at the draw size, clamped to <paramref name="maxLines"/> with an ellipsis on the last line.</summary>
-    internal static List<string> WrapLines(string text, float width, float scale, int maxLines)
+CJK_WRAP_CLASS = '''
+/// <summary>Cached CJK-aware text wrapper that avoids Dear ImGui's ASCII-space-only word breaks.</summary>
+internal static class CjkWrap
+{
+    private static readonly Dictionary<(string Text, int WidthPx, int FontPx), string> Cache = new();
+
+    private static bool IsLineStartForbidden(char ch) =>
+        ch is '，' or '。' or '、' or '：' or '；' or '！' or '？' or '）' or '》' or '】' or '」' or '』'
+            or '”' or '’' or '·' or '…' or '—' or '％' or '～'
+            or ',' or '.' or ':' or ';' or '!' or '?' or ')' or ']' or '}' or '%';
+
+    private static bool IsLineEndForbidden(char ch) =>
+        ch is '（' or '《' or '【' or '「' or '『' or '“' or '‘' or '(' or '[' or '{';
+
+    private static bool IsAsciiWordChar(char ch) =>
+        ch < 128 && ch != ' ' && ch != '\\t' && ch != '\\n' && ch != '\\r';
+
+    private static T Measure<T>(float scale, Func<T> measure)
     {
-        List<string> lines = [];
-        if (string.IsNullOrEmpty(text) || width <= 0 || maxLines <= 0)
+        if (MathF.Abs(scale - 1f) < 0.001f)
+            return measure();
+
+        ImGui.SetWindowFontScale(scale);
+        try
         {
+            return measure();
+        }
+        finally
+        {
+            ImGui.SetWindowFontScale(1f);
+        }
+    }
+
+    public static string Wrap(string text, float width, float scale = 1f)
+    {
+        if (string.IsNullOrEmpty(text) || width <= 1f)
+            return text;
+
+        float effWidth = MathF.Max(1f, width);
+        int widthPx = Math.Max(1, (int)MathF.Floor(effWidth));
+        int fontPx = Math.Max(1, (int)MathF.Round(ImGui.GetFontSize() * scale * 10f));
+        var key = (text, widthPx, fontPx);
+        if (Cache.TryGetValue(key, out string? cached))
+            return cached;
+
+        if (Cache.Count > 2048)
+            Cache.Clear();
+
+        string wrapped = Measure(scale, () => ComputeWrap(text, effWidth));
+        Cache[key] = wrapped;
+        return wrapped;
+    }
+
+    public static List<string> WrapLines(string text, float width, float scale, int maxLines, Func<string, float, float, string> fitText)
+    {
+        var lines = new List<string>();
+        if (string.IsNullOrEmpty(text) || width <= 1f || maxLines <= 0)
             return lines;
-        }
 
-        string current = string.Empty;
-        int i = 0;
-        while (i < text.Length)
-        {
-            if (text[i] == '\\r')
-            {
-                i++;
-                continue;
-            }
-
-            if (text[i] == '\\n')
-            {
-                lines.Add(current.TrimEnd());
-                current = string.Empty;
-                i++;
-                continue;
-            }
-
-            if (text[i] == ' ')
-            {
-                if (current.Length > 0)
-                {
-                    if (TextWidth(current + " ", scale) <= width)
-                    {
-                        current += " ";
-                    }
-                    else
-                    {
-                        lines.Add(current.TrimEnd());
-                        current = string.Empty;
-                    }
-                }
-
-                i++;
-                continue;
-            }
-
-            bool isAsciiWord = text[i] < 128;
-            int end = i + 1;
-            if (isAsciiWord)
-            {
-                while (end < text.Length && text[end] < 128 && text[end] != ' ' && text[end] != '\\n' && text[end] != '\\r')
-                {
-                    end++;
-                }
-            }
-
-            string token = text[i..end];
-            string candidate = current + token;
-            if (current.Length == 0 || TextWidth(candidate, scale) <= width)
-            {
-                current = candidate;
-                i = end;
-            }
-            else
-            {
-                lines.Add(current.TrimEnd());
-                current = string.Empty;
-            }
-        }
-
-        if (current.TrimEnd().Length > 0)
-        {
-            lines.Add(current.TrimEnd());
-        }
+        string wrapped = Wrap(text, width, scale);
+        foreach (string line in wrapped.Split('\\n'))
+            lines.Add(line);
 
         if (lines.Count > maxLines)
         {
             string rest = string.Join(string.Empty, lines.Skip(maxLines - 1));
             lines = lines.Take(maxLines - 1).ToList();
-            lines.Add(FitText(rest, width, scale));
+            lines.Add(fitText(rest, width, scale));
         }
 
         return lines;
-    }'''
+    }
+
+    public static void TextWrapped(string text, float? explicitWidth = null)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+
+        float w = explicitWidth ?? ImGui.GetContentRegionAvail().X;
+        if (w <= 40f)
+        {
+            ImGui.TextWrapped(text);
+            return;
+        }
+
+        string wrapped = Wrap(text, MathF.Max(1f, w - 1f));
+        ImGui.PushTextWrapPos(-1f);
+        ImGui.TextUnformatted(wrapped);
+        ImGui.PopTextWrapPos();
+    }
+
+    private static string ComputeWrap(string text, float maxWidth)
+    {
+        if (!text.Contains('\\n') && !text.Contains('\\r') && ImGui.CalcTextSize(text, false).X <= maxWidth)
+            return text;
+
+        var outLines = new List<string>();
+        string normalized = text.Replace("\\r\\n", "\\n").Replace('\\r', '\\n');
+        string[] paragraphs = normalized.Split('\\n');
+
+        foreach (string para in paragraphs)
+        {
+            if (para.Length == 0)
+            {
+                outLines.Add(string.Empty);
+                continue;
+            }
+
+            if (ImGui.CalcTextSize(para, false).X <= maxWidth)
+            {
+                outLines.Add(para);
+                continue;
+            }
+
+            List<string> units = TokenizeUnits(para);
+            string current = string.Empty;
+
+            foreach (string unit in units)
+            {
+                if (unit == " ")
+                {
+                    if (current.Length == 0)
+                        continue;
+
+                    if (ImGui.CalcTextSize(current + " ", false).X <= maxWidth)
+                    {
+                        current += " ";
+                    }
+                    else
+                    {
+                        outLines.Add(current.TrimEnd());
+                        current = string.Empty;
+                    }
+                    continue;
+                }
+
+                if (current.Length == 0)
+                {
+                    AppendUnitStartingLine(unit, maxWidth, outLines, ref current);
+                    continue;
+                }
+
+                string candidate = current + unit;
+                if (ImGui.CalcTextSize(candidate, false).X <= maxWidth)
+                {
+                    current = candidate;
+                }
+                else
+                {
+                    outLines.Add(current.TrimEnd());
+                    current = string.Empty;
+                    AppendUnitStartingLine(unit, maxWidth, outLines, ref current);
+                }
+            }
+
+            outLines.Add(current.TrimEnd());
+        }
+
+        return string.Join("\\n", outLines);
+    }
+
+    private static void AppendUnitStartingLine(string unit, float maxWidth, List<string> outLines, ref string current)
+    {
+        if (ImGui.CalcTextSize(unit, false).X <= maxWidth || unit.Length <= 1)
+        {
+            current = unit;
+            return;
+        }
+
+        // Oversized single token (e.g. long URL or slash command): break character by character.
+        int i = 0;
+        while (i < unit.Length)
+        {
+            int step = (char.IsHighSurrogate(unit[i]) && i + 1 < unit.Length) ? 2 : 1;
+            string piece = unit.Substring(i, step);
+            string candidate = current + piece;
+            if (current.Length == 0 || ImGui.CalcTextSize(candidate, false).X <= maxWidth)
+            {
+                current = candidate;
+            }
+            else
+            {
+                outLines.Add(current);
+                current = piece;
+            }
+            i += step;
+        }
+    }
+
+    private static List<string> TokenizeUnits(string para)
+    {
+        var raw = new List<string>(para.Length);
+        int i = 0;
+        while (i < para.Length)
+        {
+            char ch = para[i];
+            if (ch == ' ' || ch == '\\t')
+            {
+                raw.Add(" ");
+                i++;
+                continue;
+            }
+
+            if (IsAsciiWordChar(ch))
+            {
+                int start = i;
+                i++;
+                while (i < para.Length && IsAsciiWordChar(para[i]))
+                    i++;
+                raw.Add(para[start..i]);
+                continue;
+            }
+
+            int step = (char.IsHighSurrogate(ch) && i + 1 < para.Length) ? 2 : 1;
+            raw.Add(para.Substring(i, step));
+            i += step;
+        }
+
+        // Apply kinsoku rules: attach opening punctuation to the next unit and closing punctuation to the previous unit.
+        var units = new List<string>(raw.Count);
+        string pendingPrefix = string.Empty;
+        foreach (string tok in raw)
+        {
+            if (tok == " ")
+            {
+                if (pendingPrefix.Length > 0)
+                {
+                    units.Add(pendingPrefix);
+                    pendingPrefix = string.Empty;
+                }
+                units.Add(tok);
+                continue;
+            }
+
+            if (tok.Length == 1 && IsLineEndForbidden(tok[0]))
+            {
+                pendingPrefix += tok;
+                continue;
+            }
+
+            if (pendingPrefix.Length == 0 && tok.Length == 1 && IsLineStartForbidden(tok[0])
+                && units.Count > 0 && units[^1] != " ")
+            {
+                units[^1] += tok;
+                continue;
+            }
+
+            units.Add(pendingPrefix + tok);
+            pendingPrefix = string.Empty;
+        }
+
+        if (pendingPrefix.Length > 0)
+            units.Add(pendingPrefix);
+
+        return units;
+    }
+}
+'''
+
+CJK_WRAP_LINES = '''    /// <summary>Greedy CJK-aware wrap at the draw size, clamped to <paramref name="maxLines"/> with an ellipsis on the last line.</summary>
+    internal static List<string> WrapLines(string text, float width, float scale, int maxLines)
+        => CjkWrap.WrapLines(text, width, scale, maxLines, FitText);'''
 
 
 def read_text_clean(path: Path) -> str:
@@ -1123,13 +1301,31 @@ def apply_structural_patches(repo: Path, dry_run: bool) -> list[dict[str, str]]:
 
     apply_patch(repo, "src/PvPSolver/PvPSolver/UI/ImGuiHelper.cs", "imgui_helper_no_items", p_imgui_helper, results, dry_run)
 
-    # 13. PvpApprovedChrome CJK-aware WrapLines
+    # 13. PvpApprovedChrome CJK-aware wrapping (WrappedHeight, WrapLines, Text, Tip)
     def p_chrome_wrap(s: str):
-        if "bool isAsciiWord = text[i] < 128;" in s:
+        if "CjkWrap.WrapLines(" in s and "CjkWrap.Wrap(text, wrapWidth, scale)" in s:
             return "already_applied", s
+        s2 = s
+        s2 = s2.replace(
+            "internal static float WrappedHeight(string text, float width, float scale = 1f)\n"
+            "        => text.Length == 0 ? 0 : Measure(scale, () => ImGui.CalcTextSize(text, false, MathF.Max(1, width)).Y);",
+            "internal static float WrappedHeight(string text, float width, float scale = 1f)\n"
+            "        => text.Length == 0 ? 0 : Measure(scale, () => ImGui.CalcTextSize(CjkWrap.Wrap(text, MathF.Max(1, width), 1f), false, 0f).Y);",
+            1,
+        )
         pattern = r"    /// <summary>Greedy word wrap.*?\n    internal static List<string> WrapLines\(string text, float width, float scale, int maxLines\)\n    \{[\s\S]*?\n        return lines;\n    \}"
-        s2, n = re.subn(pattern, lambda _: CJK_WRAP_LINES, s, count=1)
-        return ("applied", s2) if n == 1 else ("miss", s)
+        s2, _ = re.subn(pattern, lambda _: CJK_WRAP_LINES, s2, count=1)
+        s2 = s2.replace(
+            "draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos, Theme.Pack(color), text, wrapWidth);",
+            "string drawn = wrapWidth > 0f ? CjkWrap.Wrap(text, wrapWidth, scale) : text;\n        draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos, Theme.Pack(color), drawn, 0f);",
+            1,
+        )
+        s2 = s2.replace(
+            "        using var wrapPos = ImRaii.TextWrapPos(wrap);\n        ImGui.TextUnformatted(text);",
+            "        ImGui.PushTextWrapPos(-1f);\n        ImGui.TextUnformatted(CjkWrap.Wrap(text, wrap));\n        ImGui.PopTextWrapPos();",
+            1,
+        )
+        return ("applied", s2) if s2 != s else ("miss", s)
 
     apply_patch(repo, "src/PvPSolver/PvPSolver/UI/Pvp/PvpApprovedChrome.cs", "chrome_cjk_wrap", p_chrome_wrap, results, dry_run)
 
@@ -1353,6 +1549,131 @@ def apply_structural_patches(repo: Path, dry_run: bool) -> list[dict[str, str]]:
         return "miss", s
 
     apply_patch(repo, "src/PvPSolver/PvPSolver/Data/UiString.cs", "uistring_rotation_cfg", p_uistring_rot_cfg, results, dry_run)
+
+    # 26. LalaUiKit PopupChrome + shared CjkWrap helper
+    def p_popup_chrome_cjk(s: str):
+        if "internal static class CjkWrap" in s:
+            return "already_applied", s
+        s2 = s
+        if "using System.Collections.Generic;" not in s2:
+            s2 = s2.replace("using System;", "using System;\nusing System.Collections.Generic;", 1)
+        s2 = s2.replace(
+            "public static float WrappedHeight(string text, float width, float scale = 1f)\n"
+            "        => text.Length == 0 ? 0 : Measure(scale, () => ImGui.CalcTextSize(text, false, MathF.Max(1, width)).Y);",
+            "public static float WrappedHeight(string text, float width, float scale = 1f)\n"
+            "        => text.Length == 0 ? 0 : Measure(scale, () => ImGui.CalcTextSize(CjkWrap.Wrap(text, MathF.Max(1, width), 1f), false, 0f).Y);",
+            1,
+        )
+        s2 = s2.replace(
+            "draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos, Theme.Pack(color), text, wrapWidth);",
+            "var drawn = wrapWidth > 0f ? CjkWrap.Wrap(text, wrapWidth, scale) : text;\n        draw.AddText(ImGui.GetFont(), ImGui.GetFontSize() * scale, pos, Theme.Pack(color), drawn, 0f);",
+            1,
+        )
+        s2 = s2.replace(
+            "        ImGui.PushTextWrapPos(wrap);\n        ImGui.TextUnformatted(text);\n        ImGui.PopTextWrapPos();",
+            "        ImGui.PushTextWrapPos(-1f);\n        ImGui.TextUnformatted(CjkWrap.Wrap(text, wrap));\n        ImGui.PopTextWrapPos();",
+            1,
+        )
+        s2 = s2.rstrip() + "\n" + CJK_WRAP_CLASS
+        return ("applied", s2) if s2 != s else ("miss", s)
+
+    apply_patch(repo, "src/Shared/LalaUiKit/PopupChrome.cs", "popup_chrome_cjk_wrap", p_popup_chrome_cjk, results, dry_run)
+
+    # 27. PvpUi.Tip CJK wrapping
+    def p_pvp_ui_tip(s: str):
+        if "CjkWrap.Wrap(text, ImGui.GetFontSize() * 28f)" in s:
+            return "already_applied", s
+        old = (
+            "            using var wrap = ImRaii.TextWrapPos(ImGui.GetFontSize() * 28f);\n"
+            "            ImGui.TextUnformatted(text);"
+        )
+        new = (
+            "            ImGui.PushTextWrapPos(-1f);\n"
+            "            ImGui.TextUnformatted(CjkWrap.Wrap(text, ImGui.GetFontSize() * 28f));\n"
+            "            ImGui.PopTextWrapPos();"
+        )
+        if old in s:
+            return "applied", s.replace(old, new, 1)
+        return "miss", s
+
+    apply_patch(repo, "src/PvPSolver/PvPSolver/UI/Pvp/PvpUi.cs", "pvp_ui_cjk_tip", p_pvp_ui_tip, results, dry_run)
+
+    # 28. ImguiTooltips CJK wrapping
+    def p_imgui_tooltips(s: str):
+        if "CjkWrap.Wrap(text," in s:
+            return "already_applied", s
+        s2 = s.replace(
+            "ShowTooltip(() => ImGui.Text(text));",
+            "ShowTooltip(() =>\n\t\t\t{\n\t\t\t\tImGui.PushTextWrapPos(-1f);\n\t\t\t\tImGui.TextUnformatted(CjkWrap.Wrap(text, MathF.Max(320f, ImGui.GetFontSize() * 28f)));\n\t\t\t\tImGui.PopTextWrapPos();\n\t\t\t});",
+        )
+        return ("applied", s2) if s2 != s else ("miss", s)
+
+    apply_patch(repo, "src/PvPSolver/PvPSolver/UI/ImguiTooltips.cs", "imgui_tooltips_cjk_wrap", p_imgui_tooltips, results, dry_run)
+
+    # 29. LalaUiKit Widgets CJK wrapping (SecondaryWrapped & InfoBox)
+    def p_widgets_cjk(s: str):
+        if "CjkWrap.TextWrapped(text);" in s:
+            return "already_applied", s
+        s2 = s.replace(
+            "        ImGui.TextWrapped(text);",
+            "        CjkWrap.TextWrapped(text);",
+            1,
+        )
+        old_info = (
+            "        var textH = ImGui.CalcTextSize(text, false, w - (pad * 2) - Theme.Unit).Y;\n"
+            "        var h = (pad * 2) + MathF.Max(textH, lineH);\n"
+            "        ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(w, h), Theme.Pack(Theme.Surface), 4f);\n"
+            "        ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(2f, h), Theme.Pack(Copy.MarkColor(tone)));\n"
+            "        ImGui.GetWindowDrawList().AddRect(p, p + new Vector2(w, h), Theme.Pack(Theme.SurfaceBorder), 4f);\n"
+            "        ImGui.SetCursorPos(ImGui.GetCursorPos() + new Vector2(pad, pad));\n"
+            "        ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + w - (pad * 2));\n"
+            "        SecondaryWrapped(text);\n"
+            "        ImGui.PopTextWrapPos();"
+        )
+        new_info = (
+            "        var wrapW = MathF.Max(1f, w - (pad * 2) - Theme.Unit);\n"
+            "        var wrapped = CjkWrap.Wrap(text, wrapW);\n"
+            "        var textH = ImGui.CalcTextSize(wrapped, false, 0f).Y;\n"
+            "        var h = (pad * 2) + MathF.Max(textH, lineH);\n"
+            "        ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(w, h), Theme.Pack(Theme.Surface), 4f);\n"
+            "        ImGui.GetWindowDrawList().AddRectFilled(p, p + new Vector2(2f, h), Theme.Pack(Copy.MarkColor(tone)));\n"
+            "        ImGui.GetWindowDrawList().AddRect(p, p + new Vector2(w, h), Theme.Pack(Theme.SurfaceBorder), 4f);\n"
+            "        ImGui.SetCursorPos(ImGui.GetCursorPos() + new Vector2(pad, pad));\n"
+            "        ImGui.PushStyleColor(ImGuiCol.Text, Theme.TextSecondary);\n"
+            "        ImGui.PushTextWrapPos(-1f);\n"
+            "        ImGui.TextUnformatted(wrapped);\n"
+            "        ImGui.PopTextWrapPos();\n"
+            "        ImGui.PopStyleColor();"
+        )
+        s2 = s2.replace(old_info, new_info, 1)
+        return ("applied", s2) if s2 != s else ("miss", s)
+
+    apply_patch(repo, "src/Shared/LalaUiKit/Widgets.cs", "widgets_cjk_wrap", p_widgets_cjk, results, dry_run)
+
+    # 30. Legacy ImGui.TextWrapped call sites -> LalaUiKit.CjkWrap.TextWrapped
+    legacy_wrap_files = [
+        "src/PvPSolver/PvPSolver/UI/RotationConfigWindow.cs",
+        "src/PvPSolver/PvPSolver/UI/RotationConfigWindow_Config.cs",
+        "src/PvPSolver/PvPSolver/UI/ImGuiHelper.cs",
+    ]
+    searchable_dir = repo / "src/PvPSolver/PvPSolver/UI/SearchableConfigs"
+    if searchable_dir.is_dir():
+        for p in sorted(searchable_dir.glob("*.cs")):
+            legacy_wrap_files.append(p.relative_to(repo).as_posix())
+
+    def p_legacy_text_wrapped(s: str):
+        if "LalaUiKit.CjkWrap.TextWrapped(" in s and "ImGui.TextWrapped(" not in s:
+            return "already_applied", s
+        s2 = s.replace(
+            "ImGui.PushTextWrapPos(ImGui.GetCursorPosX() + wrapWidth);\n\t\t\t\t\tImGui.TextWrapped(tooltip);\n\t\t\t\t\tImGui.PopTextWrapPos();",
+            "LalaUiKit.CjkWrap.TextWrapped(tooltip, wrapWidth);",
+        )
+        s2 = s2.replace("ImGui.TextWrapped(", "LalaUiKit.CjkWrap.TextWrapped(")
+        return ("applied", s2) if s2 != s else ("already_applied", s)
+
+    for lwf in legacy_wrap_files:
+        patch_id = "cjk_text_wrapped_" + Path(lwf).stem.lower()
+        apply_patch(repo, lwf, patch_id, p_legacy_text_wrapped, results, dry_run)
 
     return results
 
